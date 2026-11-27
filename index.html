@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diário de Bordo Distribuição</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+@property --p{syntax:"<number>";inherits:true;initial-value:0}
+:root{color-scheme:light dark;
+--bg:light-dark(#eef3ef,#08110c);--panel:light-dark(#ffffff,#101d16);--ink:light-dark(#0f2318,#e5eee8);--mut:light-dark(#566a5e,#9cb2a4);--line:light-dark(#dde6df,#1f3428);--soft:light-dark(#f3f7f4,#0c1711);
+--g9:#053a1d;--g7:#0a6633;--g5:#13a04a;--red:#d7262e;--amb:#f0b400;--grn:#1d9b47;
+--pes:#f3d34a;--prod:#a3d98b;--seg:#3db45f;--serv:#ec6ab3;--gov:#8acbef}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{background:radial-gradient(120% 140% at 100% 0,#0f8a45 0,var(--g7) 35%,var(--g9) 100%);color:#fff;padding:26px max(4vw,16px) 0}
+.top .wrap,.main{max-width:1180px;margin:0 auto}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,640px);align-items:center;gap:8px 20px}
+.kick{display:flex;align-items:center;gap:10px;font-weight:600;color:#cfe9d8;font-size:15px}
+.kick svg{flex:none}
+.ttl h1{font:700 clamp(54px,8vw,92px)/.86 "Barlow Condensed",Barlow,sans-serif;letter-spacing:-.015em;margin:14px 0 12px;color:#fff}
+.ttl h1 span{display:block;font-size:.46em;font-weight:600;line-height:1.1;padding-left:.55em}
+.ttl p{margin:0;color:#cfe9d8;font-size:15px;max-width:34em}
+.art{display:block;width:100%;height:auto;max-height:340px}
+.art .hand{font:700 17px Caveat,cursive;fill:#fff;paint-order:stroke;stroke:#0a6633;stroke-width:4px}
+.spd{animation:spd 1.1s linear infinite}
+@keyframes spd{from{transform:translateX(10px);opacity:.4}50%{opacity:1}to{transform:translateX(-10px);opacity:.4}}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:18px 0 12px}
+.ctl label{display:grid;gap:4px;font-size:13px;color:#cfe9d8;font-weight:600}
+.ctl select,.ctl input{height:44px;border-radius:12px;border:1px solid #ffffff38;background:#0000002e;color:#fff;padding:0 12px;font-size:16px;width:100%}
+.ctl select:hover,.ctl input:hover{border-color:#ffffff70}
+.ctl select:disabled{opacity:.85;cursor:default}
+.ctl option,.ctl optgroup{color:#111}
+.ctl input::-webkit-calendar-picker-indicator{filter:invert(1)}
+.ghost{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #ffffff50;background:none;color:#fff;font-weight:600;cursor:pointer}
+#sync{font-size:13px;color:#cfe9d8;margin-bottom:10px;min-height:20px}
+#sync.err{color:#ffd2d2;font-weight:600}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;color:#d7eedf;text-decoration:none;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:600;font-size:15px;transition:background .15s}
+nav a:hover{background:#ffffff17}
+nav a[aria-current=page]{background:var(--bg);color:var(--g7);font-weight:700}
+:root[data-theme=dark] nav a[aria-current=page]{color:var(--ink)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.main{padding:22px max(4vw,16px) 60px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--panel);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:18px;box-shadow:0 1px 0 color-mix(in srgb,var(--line) 80%,transparent),0 14px 30px -26px #04301a66;padding:20px}
+.sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;margin-bottom:18px;padding:22px 24px}
+.sumh{font-size:26px;margin-bottom:2px}
+.donut{--p:0;--k:var(--grn);width:156px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--k) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;position:relative;transition:--p .7s ease}
+.donut::before{content:"";position:absolute;inset:17px;border-radius:50%;background:var(--panel)}
+.donut>*{position:relative;text-align:center}
+.donut[data-t=y]{--k:var(--amb)}.donut[data-t=r]{--k:var(--red)}.donut[data-t=n]{--k:var(--line)}
+.donut .big{font-size:42px}
+.donut.sm{width:112px}.donut.sm::before{inset:12px}.donut.sm .big{font-size:30px}
+.lamp{display:flex;gap:4px;width:max-content;margin:6px auto 0;padding:4px 6px;border-radius:20px;background:#14181a}
+.lamp i{width:11px;height:11px;border-radius:50%;background:#2c3233;display:block}
+.lamp.r i:nth-child(1){background:var(--red);box-shadow:0 0 8px var(--red)}
+.lamp.y i:nth-child(2){background:var(--amb);box-shadow:0 0 8px var(--amb)}
+.lamp.g i:nth-child(3){background:var(--grn);box-shadow:0 0 8px var(--grn)}
+.big{font:700 clamp(40px,7vw,56px)/1 "Barlow Condensed",sans-serif}
+.sub{color:var(--mut);font-size:15px}
+.bars{display:grid;gap:9px;margin-top:14px}
+.bar{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14px}
+.bar .tr{height:14px;background:var(--line);border-radius:8px;overflow:hidden}
+.bar .tr b{display:block;height:100%;border-radius:8px;background:var(--c)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.shift{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 6px;color:var(--mut);font-size:15px}
+.shift b{color:var(--ink)}
+.grp{margin:26px 0 10px;display:flex;align-items:center;gap:10px;font-size:21px}
+.grp::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c,var(--g7))}
+.grp small{font:500 14px Barlow,sans-serif;color:var(--mut)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-bottom-width:0;padding:12px 14px;transition:background .15s}
+.row:hover{background:color-mix(in srgb,var(--g5) 4%,var(--panel))}
+.row.ok{background:color-mix(in srgb,var(--grn) 7%,var(--panel))}
+.row.na{opacity:.55}
+.grp+.row{border-radius:16px 16px 0 0}
+.row:has(+.grp),.row:has(+p),.row:has(+form),.row:last-child{border-bottom-width:1px;border-radius:0 0 16px 16px}
+.grp+.row:is(:has(+.grp),:has(+p),:has(+form),:last-child){border-radius:16px}
+.ck{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--soft);cursor:pointer;display:grid;place-items:center}
+.ck svg{opacity:0}
+.row:not(.ok) .ck:hover{border-color:var(--grn)}
+.ok .ck{background:var(--grn);border-color:var(--grn)}.ok .ck svg{opacity:1}
+.ck:disabled{cursor:default}
+.tx b{font-weight:600;display:block}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--mut);margin-top:3px;align-items:center}
+.chip{font-style:normal;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--c) 30%,transparent);border:1px solid color-mix(in srgb,var(--c) 70%,transparent);color:var(--ink);padding:1px 8px;border-radius:20px;white-space:nowrap}
+.meta .done{color:var(--grn);font-weight:600}
+.meta .ex{color:var(--g5);font-weight:700}
+.acts{display:flex;gap:6px}
+.sm{min-height:44px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}
+.sm.on{background:var(--ink);color:var(--panel)}
+.pri{min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--g7);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+.pri:hover{background:var(--g9)}
+textarea,.f input,.f select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:10px 12px;font-size:16px}
+textarea{min-height:84px;resize:vertical}
+.exf{display:grid;grid-template-columns:minmax(0,1fr) 190px 120px auto;gap:10px;align-items:end;background:var(--panel);border:1px dashed var(--line);border-radius:16px;padding:12px 14px;margin-top:8px}
+.exf label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
+.inp{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 12px;font-size:16px}
+.f{display:grid;gap:14px}
+.f h2{font-size:28px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.f label,.lb{display:grid;gap:5px;font-size:14px;font-weight:600}
+.q{border:0;border-bottom:1px solid var(--line);margin:0;padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.q legend{float:left;padding:0;font-size:15px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg label{display:block;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:grid;place-items:center;min-width:54px;height:44px;padding:0 10px;font-size:14px;font-weight:600}
+.seg input:checked+span.s{background:var(--grn);color:#fff}
+.seg input:checked+span.n{background:var(--red);color:#fff}
+.seg input:checked+span.x{background:var(--mut);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--amb);outline-offset:-3px}
+.nps{display:flex;flex-wrap:wrap;gap:4px}
+.nps button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-weight:700}
+.nps button.on{background:var(--g7);color:#fff;border-color:var(--g7)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.recs{display:grid;gap:10px;margin-top:14px}
+.rec{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.rec h3{font-size:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{font:700 14px Barlow,sans-serif;padding:2px 10px;border-radius:20px;color:#fff;white-space:nowrap}
+.pill.g{background:var(--grn)}.pill.y{background:var(--amb);color:#231a00}.pill.r{background:var(--red)}.pill.n{background:var(--mut)}
+.rec p{margin:6px 0 0;font-size:15px}
+.rec .k{font-weight:700}
+.nc{color:var(--red)}
+.empty{color:var(--mut);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:14px;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:14px 0}
+.kpi .big{font-size:52px;margin:4px 0}
+.kpi .lab{font-size:15px;font-weight:700}
+.kg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:14px}
+.dash h2,.card>h2{font-size:24px;margin-bottom:6px}
+.rgd{border-bottom:1px solid var(--line)}
+.rgd summary{list-style:none;cursor:pointer;padding:10px 0;display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;align-items:center}
+.rgd summary::-webkit-details-marker{display:none}
+.rgd summary::before{content:"";width:9px;height:9px;border-right:2.5px solid var(--mut);border-bottom:2.5px solid var(--mut);transform:rotate(-45deg);margin-left:4px;transition:transform .15s}
+.rgd[open] summary::before{transform:rotate(45deg)}
+.rgd summary .bar{font-size:15px}
+.rgd summary .bar>span:first-child b{display:block}
+.rgd summary .bar small{color:var(--mut);font-weight:500}
+.cdas{display:grid;gap:8px;padding:0 0 12px 28px}
+.low{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:8px}
+.low h3{font-size:19px;margin-bottom:8px}
+.low ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.low li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;background:color-mix(in srgb,var(--red) 6%,var(--panel));border:1px solid color-mix(in srgb,var(--red) 25%,var(--line));border-radius:12px;padding:8px 10px}
+.low li i{font:700 20px "Barlow Condensed",sans-serif;font-style:normal;color:var(--red);text-align:center}
+.low li small{display:block;color:var(--mut);font-size:13px}
+.rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:16px 10px;margin-top:10px}
+.rg{display:grid;gap:4px;text-align:center;font-size:14px;font-weight:600}
+.rg small{color:var(--mut);font-weight:500;font-size:13px}
+.ring{--p:0;width:92px;aspect-ratio:1;margin:0 auto 4px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;position:relative;transition:--p .7s ease}
+.ring::before{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--panel)}
+.ring b{position:relative;font:700 23px/1 "Barlow Condensed",sans-serif}
+.ring[data-t=r] b{color:var(--red)}
+.scroll{overflow-x:auto}
+.tall{max-height:420px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:700;color:var(--mut);font-size:13px;background:var(--soft);position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:hover td{background:color-mix(in srgb,var(--g5) 4%,transparent)}
+.cell{display:inline-block;min-width:52px;text-align:center;border-radius:8px;padding:3px 6px;font-weight:700}
+.cell.g{background:color-mix(in srgb,var(--grn) 25%,transparent)}.cell.y{background:color-mix(in srgb,var(--amb) 35%,transparent)}.cell.r{background:color-mix(in srgb,var(--red) 25%,transparent)}
+.leg{font-size:13px;color:var(--mut);margin-top:10px}
+.av{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;background:color-mix(in srgb,var(--red) 7%,var(--panel));border:1px solid color-mix(in srgb,var(--red) 40%,var(--line));border-radius:12px;padding:12px;margin:8px 0}
+.av[hidden]{display:none}
+.hs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,290px);gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
+.hc{scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:8px;align-content:start}
+.hc.top{background:linear-gradient(160deg,var(--g7),var(--g9));color:#fff;border:0}
+.hc.top .sub{color:#cfe9d8}
+.hc .pos{font:700 15px "Barlow Condensed",sans-serif;display:flex;align-items:center;gap:8px}
+.hc h3{font-size:24px}
+.hc .st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.hc .st b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.hc .st span{font-size:12px}
+.hc q{font-size:14px;font-style:italic}
+.eq{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.eq span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:22px;padding:2px 4px 2px 12px;background:var(--soft);font-size:15px}
+.eq small{color:var(--mut)}
+.eq button{min-height:36px;min-width:36px;border:0;background:none;cursor:pointer;color:var(--mut);font-weight:700;border-radius:18px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--g9);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
+.toast.on{opacity:1}
+.ph{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:4px}
+.ph h2{font-size:30px;letter-spacing:-.01em}
+.secb{margin:26px 0 12px;padding-top:18px;border-top:2px solid var(--line)}
+.ph+.secb{border-top:0;padding-top:0;margin-top:14px}
+.secb h2{font-size:28px;letter-spacing:-.01em}
+.secb .sub{margin:4px 0 0}
+.pods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.pods h3{font-size:22px;margin-bottom:10px}
+.pod{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pod li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 10px;background:var(--soft)}
+.pod li:first-child{background:linear-gradient(160deg,var(--g7),var(--g9));color:#fff;border:0}
+.pod li:first-child small{color:#cfe9d8}
+.pod li small{display:block;color:var(--mut);font-size:13px}
+.pod li svg{display:block}
+.gate{position:fixed;inset:0;z-index:20;overflow:auto;background:radial-gradient(120% 140% at 100% 0,#0f8a45 0,var(--g7) 35%,var(--g9) 100%);color:#fff;display:grid;place-items:center;padding:24px 16px}
+.gate[hidden]{display:none}
+.gbox{width:min(100%,520px)}
+.gbox h1{font:700 clamp(54px,10vw,84px)/.86 "Barlow Condensed",Barlow,sans-serif;margin:14px 0 10px}
+.gbox h1 span{display:block;font-size:.46em;font-weight:600;line-height:1.1;padding-left:.55em}
+.gbox>p{color:#cfe9d8;margin:0 0 18px}
+.gform{display:grid;gap:12px;background:#00000030;border:1px solid #ffffff2a;border-radius:18px;padding:18px}
+.gform label{display:grid;gap:4px;font-size:13px;color:#cfe9d8;font-weight:600}
+.gform input{height:46px;border-radius:12px;border:1px solid #ffffff40;background:#00000033;color:#fff;padding:0 12px;font-size:16px;width:100%}
+.gform summary{cursor:pointer;color:#cfe9d8;font-weight:600;min-height:40px;display:flex;align-items:center}
+.gform details label{margin-top:4px}
+.gerr{margin:0;min-height:22px;color:#ffd2d2;font-weight:600}
+.gbtn{width:100%;background:#fff;color:var(--g9);font-size:17px}
+.gbtn:hover{background:#e7f5ec}
+body.locked{overflow:hidden}
+.navout{margin-left:auto;flex:none;background:none;border:0;color:#d7eedf;font-weight:600;font-size:15px;padding:12px 16px;cursor:pointer;border-radius:12px 12px 0 0}
+.navout:hover{background:#ffffff17}
+.lockc{max-width:520px;margin:20px auto;display:grid;gap:12px;text-align:center}
+.lockc .row2{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.lockc input{max-width:260px}
+.filt{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:10px;width:min(100%,560px)}
+.filt label{display:grid;gap:4px;font-size:13px;font-weight:600}
+@media(max-width:720px){.hero{grid-template-columns:1fr}.art{max-height:none;margin-top:-6px}.exf{grid-template-columns:1fr 1fr}.exf label:first-child{grid-column:1/-1}}
+@media(max-width:600px){.sum{grid-template-columns:1fr;gap:16px}.sum .donut{justify-self:center}.kg{grid-template-columns:1fr;justify-items:center;text-align:center}.row{grid-template-columns:44px minmax(0,1fr)}.acts{grid-column:2}.q{grid-template-columns:1fr}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) 5.5em}.filt{grid-template-columns:1fr 1fr}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){.toast,.donut,.ring,.row,nav a,.rgd summary::before{transition:none}.spd{animation:none}}
+</style></head><body>
+<div class="gate" id="gate"><div class="gbox">
+ <div class="kick"><svg width="34" height="34" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22" fill="#fff"/><path d="M23 7l4.4 10.2 11 .9-8.4 7.2 2.6 10.8L23 30.3l-9.6 5.8 2.6-10.8-8.4-7.2 11-.9z" fill="#d7262e"/></svg>Distribuição Brasil</div>
+ <h1>Diário<span>de</span>Bordo</h1>
+ <p>Entre com o login e a senha que a gestão passou para você.</p>
+ <form class="gform" id="gForm" novalidate>
+  <label>Login<input id="gLogin" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex.: ana.souza"></label>
+  <label>Senha<input id="gCode" type="password" autocomplete="current-password"></label>
+  <details id="gGestD"><summary>Sou da gestão (acesso ao painel e ao reconhecimento)</summary><label>Código de gestão<input id="gGest" type="password" autocomplete="off"></label></details>
+  <p class="gerr" id="gErr" role="alert"></p>
+  <button class="pri gbtn" type="submit">Entrar</button>
+ </form>
+</div></div>
+<header class="top"><div class="wrap">
+ <div class="hero">
+  <div class="ttl">
+   <div class="kick"><svg width="34" height="34" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22" fill="#fff"/><path d="M23 7l4.4 10.2 11 .9-8.4 7.2 2.6 10.8L23 30.3l-9.6 5.8 2.6-10.8-8.4-7.2 11-.9z" fill="#d7262e"/></svg><span id="kick">Distribuição Brasil</span></div>
+   <h1>Diário<span>de</span>Bordo</h1>
+   <p id="fdesc">Traffic Light por função · Distribuição Brasil</p>
+  </div>
+  <svg class="art" viewBox="0 0 600 330" role="img" aria-label="Mapa do Brasil com os 17 CDAs da Distribuição">
+   <defs>
+    <pattern id="dt" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#fff"/></pattern>
+    <radialGradient id="fd"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <mask id="mk"><ellipse cx="300" cy="165" rx="200" ry="160" fill="url(#fd)"/></mask>
+    <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>
+    <path id="pin" d="M0 0c-5-7-8-11-8-15a8 8 0 1 1 16 0c0 4-3 8-8 15z"/>
+    <g id="trk"><ellipse cx="22" cy="25" rx="21" ry="2.5" fill="#00000045"/><rect x="0" y="5" width="28" height="15" rx="2" fill="#fff" stroke="#053a1d" stroke-width="1.6"/><rect x="1" y="15" width="26" height="3" fill="#13a04a"/><path d="M29 9h7q3 0 4.5 3l2.5 5q.8 1.6.8 3v2H29z" fill="#13a04a" stroke="#053a1d" stroke-width="1.6" stroke-linejoin="round"/><path d="M31 11h4.5q1.5 0 2.3 2l1.4 3H31z" fill="#d9f4ff"/><circle cx="8" cy="22" r="3.6" fill="#14181a" stroke="#c9d1d4" stroke-width="1.4"/><circle cx="35" cy="22" r="3.6" fill="#14181a" stroke="#c9d1d4" stroke-width="1.4"/></g>
+   </defs>
+   <rect width="600" height="330" fill="url(#dt)" mask="url(#mk)"/>
+   <path d="M150 326q-6-22 16-26q6-18 28-11q13-15 32 0q24-3 26 20q12 3 10 17z" fill="#35e0cf" opacity=".8"/>
+   <path d="M420 40q-5-18 13-21q5-15 23-9q11-12 26 0q19-3 21 16q10 3 8 14z" fill="#35e0cf" opacity=".55"/>
+   <path d="M251 13 L257 20 L269 40 L283 38 L302 35 L320 20 L329 39 L333 52 L345 58 L363 60 L376 71 L395 74 L420 80 L430 89 L445 93 L448 106 L446 121 L436 132 L428 140 L420 151 L416 166 L414 185 L411 201 L406 207 L401 219 L393 226 L384 227 L373 230 L361 235 L348 245 L343 254 L343 267 L335 275 L325 288 L316 297 L307 308 L305 299 L291 287 L275 282 L287 266 L297 247 L300 235 L290 224 L272 220 L271 204 L275 189 L269 176 L255 175 L253 157 L240 152 L218 143 L215 128 L206 127 L184 136 L176 136 L159 125 L150 109 L158 90 L180 85 L185 61 L180 45 L203 39 L205 43 L226 37 L230 25 L235 22Z" fill="#ffffff14" stroke="#eaf8ef" stroke-width="2.2" stroke-linejoin="round" filter="url(#rough)"/>
+   <text class="hand" x="215" y="118" style="font-size:32px;letter-spacing:.08em">BRASIL</text>
+   <g id="mapLines" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"></g>
+   <g id="mapDots"></g>
+   <g id="mapLabels"></g>
+   <g id="mapSel"></g>
+  </svg>
+ </div>
+ <div class="ctl">
+  <label>Regional<select id="reg"></select></label>
+  <label>CDA<select id="cda"></select></label>
+  <label>Função<select id="fn"></select></label>
+  <label>Nome<select id="who"></select></label>
+  <label>Data<input type="date" id="dt"></label>
+ </div>
+ <div id="sync">Conectando à base compartilhada…</div>
+ <nav aria-label="Seções">
+  <a href="#diario" data-v="diario">Diário de Bordo</a>
+  <a href="#produtividade" data-v="produtividade">Rota de produtividade</a>
+  <a href="#servico" data-v="servico">Rota de nível de serviço</a>
+  <a href="#aderencia" data-v="aderencia">Painel de visualização</a>
+  <a href="#reconhecimento" data-v="reconhecimento">Reconhecimento</a>
+  <button class="navout" id="out" type="button">Sair</button>
+ </nav>
+</div></header>
+
+<main class="main">
+ <section class="view" id="v-diario">
+  <div class="card sum">
+   <div class="donut" id="dDonut" data-t="n"><div><div class="big" id="dPct">—</div><div class="lamp" id="dLamp"><i></i><i></i><i></i></div></div></div>
+   <div><h2 class="sumh">Aderência do dia</h2><div class="sub" id="dTxt"></div><div class="bars" id="dBars"></div></div>
+  </div>
+  <div class="shift" id="dShift"></div>
+  <div id="dList"></div>
+  <h3 class="grp" style="--c:var(--mut)">Observações do dia</h3>
+  <textarea id="obs" placeholder="Ocorrências, faltas, pendências para o próximo turno…"></textarea>
+ </section>
+
+ <section class="view" id="v-produtividade"><form class="card f" id="f-prod" novalidate></form><div class="recs" id="r-prod"></div></section>
+ <section class="view" id="v-servico"><form class="card f" id="f-serv" novalidate></form><div class="recs" id="r-serv"></div></section>
+
+ <section class="view" id="v-aderencia">
+  <div class="ph"><h2 id="aTitle">Painel de visualização</h2>
+   <div class="filt">
+    <label>Período<select id="per" class="inp"><option value="sem">Esta semana</option><option value="sema">Semana passada</option><option value="mes">Este mês</option><option value="mesa">Mês passado</option></select></label>
+    <label>Região<select id="pRg" class="inp"></select></label>
+    <label>Função<select id="pFn" class="inp"></select></label>
+   </div>
+  </div>
+  <div class="kpis" id="aKpi"></div>
+  <div class="dash">
+   <div class="card"><h2>Aderência por regional</h2><p class="sub" style="margin:0">Toque na regional para abrir os CDAs.</p><div id="aReg"></div></div>
+   <div class="card"><h2>Aderência por função</h2><div class="bars" id="aFn"></div><p class="leg">Semáforo: verde a partir de 90%, amarelo de 70% a 89%, vermelho abaixo de 70%.</p></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>Top 3 · menor aderência</h2><div class="low" id="aLow"></div></div>
+  <div class="dash" style="margin-top:14px">
+   <div class="card"><h2>Por categoria</h2><div id="aCat"></div></div>
+   <div class="card"><h2>Por pessoa</h2><div class="scroll tall" id="aPeople"></div></div>
+   <div class="card"><h2>Por atividade</h2><div class="scroll tall" id="aItems"></div></div>
+   <div class="card"><h2>Oportunidades mais frequentes nas rotas</h2><div id="aOpp"></div></div>
+  </div>
+  <h2 style="font-size:24px;margin:22px 0 0">Últimos apontamentos de rota</h2>
+  <div class="recs" id="aRecs"></div>
+  <div class="card" style="margin-top:18px"><h2 style="font-size:24px">Cadastro de pessoas do diário</h2><p class="sub" style="margin:0 0 12px">Só a gestão cadastra. Cada pessoa entra com o login daqui e a senha padrão da equipe.</p>
+   <form class="fields" id="pcForm" style="align-items:end" novalidate><label class="lb">Nome completo<input id="pcN" class="inp" autocomplete="off" placeholder="Ex.: Ana Souza"></label><label class="lb">Login<input id="pcL" class="inp" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Gerado pelo nome"></label><label class="lb">CDA<select id="pcC" class="inp"></select></label><label class="lb">Função<select id="pcF" class="inp"></select></label><div><button class="pri" type="submit">Cadastrar</button></div></form>
+   <div class="scroll tall" id="pcList" style="margin-top:12px"></div></div>
+  <div class="card" style="margin-top:18px"><h2 style="font-size:24px">Senhas de acesso</h2><p class="sub" style="margin:0 0 12px">A senha da equipe é a senha padrão de todos. Quem já entrou com a senha antiga vai precisar entrar de novo.</p>
+   <form class="fields" id="accForm" style="align-items:end" novalidate><label class="lb">Nova senha da equipe<input id="accT" class="inp" type="password" autocomplete="new-password"></label><label class="lb">Novo código de gestão<input id="accG" class="inp" type="password" autocomplete="new-password"></label><div><button class="pri" type="submit">Salvar senhas</button></div></form></div>
+ </section>
+
+ <section class="view" id="v-lock">
+  <div class="card lockc"><h2 style="font-size:28px">Área da gestão</h2><p class="sub" style="margin:0">O Painel de visualização e o Reconhecimento são liberados para supervisão e coordenação. Digite o código de gestão.</p>
+   <div class="row2"><input class="inp" id="lkCode" type="password" autocomplete="off" aria-label="Código de gestão"><button class="pri" id="lkOk" type="button">Liberar</button></div><p class="gerr" id="lkErr" style="color:var(--red)" role="alert"></p></div>
+ </section>
+
+ <section class="view" id="v-reconhecimento">
+  <div class="ph"><h2 id="rTitle">Reconhecimento</h2>
+   <div class="filt" style="grid-template-columns:repeat(2,minmax(150px,1fr));width:min(100%,420px)">
+    <label>Período<select id="rPer" class="inp"><option value="sem">Esta semana</option><option value="sema">Semana passada</option><option value="mes" selected>Este mês</option><option value="mesa">Mês passado</option></select></label>
+    <label>Abrangência<select id="rAb" class="inp"></select></label>
+   </div>
+  </div>
+  <div class="secb"><h2>Melhor aderência ao Traffic Light</h2><p class="sub">Quem mais cumpriu as atividades da sua função no período. Pessoas entram no ranking a partir de 5 execuções previstas.</p></div>
+  <div class="pods">
+   <div class="card"><h3>CDA</h3><ol class="pod" id="rbCda"></ol></div>
+   <div class="card"><h3>Função</h3><ol class="pod" id="rbFn"></ol></div>
+   <div class="card"><h3>Pessoas</h3><ol class="pod" id="rbPes"></ol></div>
+  </div>
+  <div class="secb"><h2>Rotas de produtividade e atendimento</h2><p class="sub" id="rSub">Motoristas e ajudantes acompanhados nas rotas, ordenados pela conformidade média do checklist. Destaques a partir de 2 rotas acompanhadas.</p></div>
+  <h3 class="grp" style="--c:var(--prod)">Rota de produtividade</h3>
+  <div class="hs" id="rTopP"></div>
+  <h3 class="grp" style="--c:var(--serv)">Rota de atendimento <small>nível de serviço</small></h3>
+  <div class="hs" id="rTopS"></div>
+  <div class="dash" style="margin-top:14px">
+   <div class="card"><h2>Ranking da equipe</h2><div class="scroll tall" id="rRank"></div></div>
+   <div class="card"><h2>Pontos positivos registrados</h2><div id="rPos"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+   <h2 style="font-size:24px;margin-bottom:6px">Cadastro de colaboradores do CDA</h2>
+   <p class="sub" style="margin:0 0 12px">Quem for cadastrado aqui aparece nas listas de motorista e ajudantes dos checklists deste CDA.</p>
+   <form id="eqForm" class="fields" style="align-items:end" novalidate>
+    <label class="lb">Nome<input id="eqN" name="n" class="inp" autocomplete="off" placeholder="Nome do colaborador"></label>
+    <label class="lb">Função<select id="eqF" name="f" class="inp"><option>Motorista</option><option>Ajudante</option></select></label>
+    <div><button class="pri" type="submit">Adicionar</button></div>
+   </form>
+   <details style="margin-top:14px"><summary id="eqSum" style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Ver colaboradores cadastrados</summary><div id="eqList" class="eq"></div></details>
+  </div>
+ </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const FBCFG={apiKey:"AIzaSyBBJ6OrCPKWimwVXPAW52upqyW3E98x0UI",authDomain:"diario-de-bordo-1fba7.firebaseapp.com",projectId:"diario-de-bordo-1fba7",storageBucket:"diario-de-bordo-1fba7.firebasestorage.app",messagingSenderId:"752549678186",appId:"1:752549678186:web:7b8b1d97da8c4764660e13"};
+const slug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const REGIOES=[
+ {id:'ne',n:'Nordeste',regs:[{id:'NE1',cdas:['Salvador BR','Salvador CT']},{id:'NE2',cdas:['Natal','Recife']},{id:'NE3',cdas:['Benevides']}]},
+ {id:'remgo',n:'REMGO',regs:[{id:'C.O',cdas:['Goiânia']},{id:'MG',cdas:['Contagem']},{id:'RJ',cdas:['Jacarepaguá','Rio de Janeiro']}]},
+ {id:'spsul',n:'SP & Sul',regs:[{id:'SP',cdas:['Embu','Guarulhos','Itu','Osasco','Sacomã','Sumaré']},{id:'SUL',cdas:['Cachoeirinha','Florianópolis']}]}];
+const GEO={'Salvador BR':[-38.35,-12.8],'Salvador CT':[-38.55,-13.0],Natal:[-35.2,-5.8],Recife:[-34.95,-8.05],Benevides:[-48.25,-1.36],'Goiânia':[-49.25,-16.68],Contagem:[-44.05,-19.93],'Jacarepaguá':[-43.4,-22.96],'Rio de Janeiro':[-43.2,-22.9],Embu:[-46.85,-23.65],Guarulhos:[-46.53,-23.45],Itu:[-47.3,-23.26],Osasco:[-46.79,-23.53],'Sacomã':[-46.6,-23.6],'Sumaré':[-47.27,-22.82],Cachoeirinha:[-51.09,-29.95],'Florianópolis':[-48.55,-27.6]};
+const REGS=[],CDAS=[];
+REGIOES.forEach(r=>r.regs.forEach(g=>{REGS.push({id:g.id,rg:r.id,rgn:r.n});g.cdas.forEach(c=>CDAS.push({id:slug(c),n:c,reg:g.id,rg:r.id}))}));
+const cdaOf=id=>CDAS.find(c=>c.id===id);
+const CATS={pes:'Gestão de Pessoas',prod:'Gestão de Produtividade',seg:'Gestão de Segurança',serv:'Gestão de Serviço',gov:'Governanças'};
+const CORD=['pes','prod','seg','serv','gov'];
+const FREQ={D:'Diário','3W':'3x na semana',W:'Semanal',Q:'Quinzenal',M:'Mensal'};
+const RP={form:'produtividade',type:'prod'},RS={form:'servico',type:'serv'};
+const FN=[
+ {id:'lider',n:'Líder de Distribuição',d:'Operação alinhada, entrega com excelência.',it:[
+  ['t1',1,'Atualização do MSS / Gestão de Extra Jornada','pes','D'],['t2',2,'Gestão de Disponibilidade de Equipe','prod','D'],['t3',3,'Garantir execução de Janela de Saída','prod','D'],['t4',4,'Verificar pendências de DT em sistema (SAP VT11)','prod','D'],['t5',5,'Definir fidelização caminhão e motorista – Drive Manager','prod','M'],['rprod',6,'Inspeção em rota – Produtividade','prod','3W',RP],['t7',7,'Feedback de Telemetria','seg','D'],['bbs',8,'Inspeção em rota – Safety','seg','3W'],['t9',9,'Gestão de Devolução','serv','D'],['t10',10,'Gestão Shipsy (E2E – espelhamento; fechamento de caixa; ticket)','serv','D'],['t11',11,'Gestão NPS (análise e tratativa)','serv','W'],['t12',12,'DCS / DDS Operacional','gov','D'],['t13',13,'Crítica PCD – base para alinhamento c/ Roteirização','gov','D'],['t14',14,'DCS 1','gov','D'],['t15',15,'Matinal Distribuição','gov','W']]},
+ {id:'assist',n:'Assistente de Monitoramento',d:'Monitoramento, controle e suporte à operação, com foco em produtividade.',it:[
+  ['a1',1,'Gestão Extra Jornada (entrevistas, report, ações)','pes','D'],['a2',2,'Analisar dispersão de KM planejado vs real','prod','D'],['a3',3,'Gestão Shipsy (E2E – espelhamento; fechamento de caixa; ticket)','prod','D'],['a4',4,'Garantir execução de Janela de Saída','prod','D'],['a5',5,'Gestão espelhos de Frete (garantir emissão e transmissão de custo)','prod','D'],['a6',6,'Acompanhar 2ª viagem – real vs planejado','prod','D'],['a7',7,'Verificar pendências de DT em sistema (SAP VT11)','prod','D'],['a8',8,'Entrevistas com equipes ofensoras – ferramentas de monitoramento','prod','W'],['a9',9,'Verificar divergências de geolocalização nas entregas','prod','W'],['a10',10,'Gestão de Devolução','serv','D'],['a11',11,'Faturamento cliente Retira (FOB)','serv','D'],['t14',12,'DCS 1','gov','D'],['a13',13,'Governança WCS – W&T','gov','D']]},
+ {id:'supdist',n:'Supervisor de Distribuição',d:'Conectando pessoas, processos e resultados.',it:[
+  ['',1,'Atualização do MSS / Gestão de Extra Jornada','pes','D'],['',2,'Gestão das Ordens em Backlog','prod','D'],['',3,'Gerenciar Planejamento Distribuição (PCD)','prod','D'],['',4,'Gestão espelhos de frete','prod','D'],['',5,'Controle de Reentrega','prod','D'],['',15,'Inspeção em rota – Produtividade','prod','W',RP],['',16,'Gestão de Ocorrências (custos)','prod','W'],['',6,'Tratativa de RQA','seg','D'],['',13,'Paradão de Segurança','seg','M'],['',14,'Checklist de veículos – Blitz','seg','M'],['',17,'Inspeção em rota – Safety','seg','W'],['',7,'Acompanhamento Cliente Retira','serv','D'],['',8,'Gestão de Devolução','serv','D'],['',18,'Gestão NPS (análise e tratativa)','serv','W'],['',9,'LSPM Gerot','gov','D'],['',10,'DCS 1','gov','D'],['',11,'DCS / DDS Operacional','gov','D'],['',12,'Reunião PCD – Alinhamento c/ Roteirização','gov','D'],['',19,'LSPM Governança semanal','gov','W'],['',20,'Governança WCS – W&T','gov','W'],['',21,'Matinal Distribuição','gov','W'],['',22,'RPS – Reunião de planejamento semanal','gov','W']]},
+ {id:'coord',n:'Coordenador de Transportes',d:'Gestão estratégica da operação, com foco em produtividade, segurança e rentabilidade.',it:[
+  ['',1,'Gestão das Ordens em Backlog','prod','D'],['',2,'Estudo de Capacidade vs Volume','prod','W'],['',3,'Gerenciar Planejamento Distribuição','prod','D'],['',4,'Gestão de Produtividade (perfil de veículos, HL/DT, plano)','prod','W'],['',5,'Gestão Orçamentária e Financeira','prod','W'],['',6,'Reunião com Roteirização (foco rentabilidade)','prod','Q'],['',7,'Gestão de Ocorrência de frete','prod','Q'],['',8,'Blitz Frota – Saída de rota','seg','M'],['',9,'Execução de BBS (presencial, virtual), inspeções terceiros','seg','W'],['',10,'Paradão de Segurança','seg','M'],['',11,'Gestão de Extra Jornada','pes','W'],['',12,'Gestão de Clima e Felicidade','pes','W'],['',13,'Acompanhamento Cliente Retira','serv','W'],['',14,'Rota NPS','serv','M',RS],['',15,'DCS 1 – Daily Control System','gov','D'],['',16,'DCS 2 – Daily Control System','gov','D'],['',17,'LSPM – Governança Operacional','gov','W'],['',18,'LSPM – Reunião de Resultados','gov','M'],['',19,'UPS 2ry','gov','W'],['',20,'Matinal Distribuição','gov','M'],['',21,'RPS – Reunião de planejamento semanal','gov','W'],['',22,'RPS Comercial – Fechamento','gov','D']]},
+ {id:'supfrota',n:'Supervisor de Frotas',d:'Gestão eficiente da frota, com segurança, custo e disponibilidade.',it:[
+  ['',1,'Extra Jornada','pes','D'],['',2,'Atualização do MSS','pes','D'],['',3,'Gestão de Clima e Felicidade','pes','W'],['',4,'Gestão de disponibilidade de Frota','prod','D'],['',5,'Análise de Custo (R$/KM)','prod','D'],['',6,'Gestão de veículos Inativos','prod','M'],['',7,'Análise de Custo de Abastecimento','prod','W'],['',8,'Gestão de contrato: pagamento fornecedores','prod','W'],['',9,'Gestão de Manutenção Preventiva – Nextfleet','seg','D'],['',10,'Tratativas de itens de risco apontados em checklist','seg','D'],['',11,'Acompanhamento de telemetria','seg','D'],['',12,'Gestão de checklist de Terceiros / FP','seg','D'],['',13,'Paradão de Segurança','seg','M'],['',14,'Inventário de pneus','seg','M'],['',15,'Blitz de Frotas (itens de segurança, conservação da frota)','seg','W'],['',16,'Gestão de Multas, Licenciamento e CNH','seg','W'],['',17,'DCS 1','gov','D'],['',18,'Governança com Frotas Corporativo','gov','M'],['',19,'Matinal Distribuição','gov','M'],['',20,'RPS – Reunião de planejamento semanal','gov','W']]},
+ {id:'assfrota',n:'Assistente de Frotas',d:'Suporte operacional à gestão da frota, com controle, segurança e eficiência.',it:[
+  ['',1,'Atualizar Nextfleet com a disponibilidade','prod','D'],['',2,'Gestão de Manutenção e Abastecimento','prod','D'],['',3,'Gestão de Pagamentos (rastreamento, abastecimento e manutenção)','prod','M'],['',4,'Sindicância de multas e avarias','prod','W'],['',5,'Abertura de ordem de serviço – ticket log','seg','D'],['',6,'Acompanha check-list digital – Nextfleet','seg','D'],['',7,'Aderência do Cartão de Telemetria – Astrata','seg','D'],['',8,'Follow-up de ocorrências de rastreamento','seg','D'],['',9,'Follow-up de pendências mecânicas (frota própria)','seg','D'],['',10,'Tratativas de item de risco','seg','D'],['',11,'Coletar dados de consumo de pneus','seg','M'],['',12,'Lançamento de compras e descarte de pneus','seg','M'],['',13,'Blitz de Frotas (itens de segurança, conservação da frota)','seg','W'],['',14,'Preenchimento planilha de gestão de frotas','gov','D'],['',15,'DCS 1','gov','D']]}];
+FN.forEach(f=>{f.items=f.it.map(([id,n,t,cat,fq,x])=>Object.assign({id:id||f.id+n,n,t,cat,f:fq},x||{}))});
+const fnOf=id=>FN.find(f=>f.id===id)||FN[0];
+const SEED=[{id:'geice',n:'Geice Sá',login:'geice.sa',fn:'supdist',cda:'salvador-br',since:'2026-11-27'},{id:'pericles',n:'Péricles Bião',login:'pericles.biao',fn:'lider',cda:'salvador-br',since:'2026-11-23'},{id:'gustavo',n:'Gustavo Tiburcio',login:'gustavo.tiburcio',fn:'lider',cda:'salvador-br',since:'2026-11-23'},{id:'maira',n:'Maira Alice',login:'maira.alice',fn:'assist',cda:'salvador-br',since:'2026-11-23'},{id:'michele',n:'Michele',login:'michele',fn:'assist',cda:'salvador-br',since:'2026-11-23'}];
+const mkLogin=n=>{const w=slug(n||'').split('-').filter(Boolean);return w.length>1?w[0]+'.'+w[w.length-1]:(w[0]||'')};
+const loginOf=p=>String(p.login||mkLogin(p.n)).toLowerCase();
+const FORMS={
+ prod:{title:'Checklist · Rota de produtividade',fields:[['eqb','Equipe base','','EQ'],['placa','Placa do veículo','Ex.: BBQ1433'],['mot','Motorista','','Motorista'],['aj1','Ajudante 1','','Ajudante'],['aj2','Ajudante 2','','Ajudante'],['dt','Rota / DT','Ex.: DT 8001234'],['reg','Bairro / região',''],['hs','Horário de saída do CD','Ex.: 07:10']],
+  checks:['Saiu dentro da janela de saída','Segue a sequência roteirizada','Tempo de atendimento por cliente dentro do padrão','Shipsy usado corretamente pela equipe','Equipamentos de descarga adequados (carrinho)','Baixa das entregas no Shipsy em tempo real','Devoluções e ocorrências registradas e justificadas','Pausas e refeição dentro do padrão','Previsão de retorno ao CD dentro do horário'],main:'placa'},
+ serv:{title:'Checklist · Rota de nível de serviço',fields:[['cli','Cliente / PDV','Nome do estabelecimento'],['cod','Código do cliente',''],['eqb','Equipe base','','EQ'],['placa','Placa do veículo',''],['mot','Motorista','','Motorista'],['aj1','Ajudante 1','','Ajudante'],['aj2','Ajudante 2','','Ajudante'],['reg','Bairro / região','']],
+  checks:['Entrega dentro da janela / horário do cliente','Pedido entregue completo, sem falta','Produto sem avaria','Equipe com uniforme, EPI e boa postura','Cordialidade e comunicação com o cliente','Produto organizado no local indicado pelo cliente','Conferência feita junto com o cliente','Cliente sem reclamação ou ticket pendente'],main:'cli',nps:true,avaria:2}};
+const AVARIAS=['Garrafa quebrada','Lata amassada ou furada','Fardo / embalagem danificada','Vazamento','Barril / chopp danificado','Rótulo ou tampa danificada','Outro'];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const dow=s=>pd(s).getDay();
+const monday=s=>{const w=dow(s);return addD(s,w===0?-6:1-w)};
+const br=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const TODAY=ds(new Date());
+const tl=p=>p==null?'n':p>=90?'g':p>=70?'y':'r';
+const TLC={g:'grn',y:'amb',r:'red',n:'mut'};
+const pct=(a,b)=>b?Math.round(a/b*100):null;
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let PESSOAS=[],ROSTER=[],EQUIPES=[],LOGS={},ROTAS=[],db=null,mode='loading',readOnly=false,pplReady=false;
+const ALLP=()=>{const m=new Map(SEED.map(p=>[p.id,p]));PESSOAS.forEach(p=>m.set(p.id,p));return[...m.values()]};
+const PEOPLE=()=>ALLP().filter(p=>!p.off);
+const person=id=>ALLP().find(p=>p.id===id);
+const pName=id=>(person(id)||{n:id}).n;
+const rName=id=>{const x=ROSTER.find(p=>p.id===id);return x?x.n:''};
+let sel=Object.assign({cda:'salvador-br',fn:'lider',who:''},ls.get('ddb_sel2',{}));
+if(!cdaOf(sel.cda))sel.cda='salvador-br';
+let date=TODAY;
+const saveSel=()=>ls.set('ddb_sel2',sel);
+const curCda=()=>cdaOf(sel.cda);
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2400)};
+const setSync=(m,err)=>{const s=$('#sync');s.textContent=m;s.classList.toggle('err',!!err)};
+const errMsg=e=>{const c=e&&e.code;if(c==='permission-denied')return'Sem permissão para salvar: avise a gestão.';if(c==='resource-exhausted')return'Limite da base atingido: avise a gestão.';return'Não foi possível salvar agora. Confira a internet e tente de novo.'};
+
+/* ---------- mapa ---------- */
+const MX=lon=>150+(lon+74)*7.6,MY=lat=>12+(5.3-lat)*7.6,MH=330,GAP=16;
+const INL={Benevides:'start','Goiânia':'end','Florianópolis':'end',Cachoeirinha:'end'};
+const PTS=CDAS.map(c=>{const[lo,la]=GEO[c.n];return{c,x:MX(lo),y:MY(la),side:INL[c.n]?'I':'R',anc:INL[c.n]||'start'}});
+function spread(arr){arr.sort((a,b)=>a.y-b.y);arr.forEach((p,i)=>{p.ly=Math.max(p.y,i?arr[i-1].ly+GAP:10)});for(let i=arr.length-1;i>=0;i--){const p=arr[i];p.ly=Math.min(p.ly,i<arr.length-1?arr[i+1].ly-GAP:MH-8)}}
+spread(PTS.filter(q=>q.side==='R'));
+const RX=462;
+$('#mapLines').innerHTML=PTS.filter(q=>q.side==='R').map(q=>{const mx=Math.max(q.x+6,RX-30);return`<path d="M${q.x.toFixed(1)} ${q.y.toFixed(1)}L${mx.toFixed(1)} ${q.ly.toFixed(1)}L${RX-4} ${q.ly.toFixed(1)}"/>`}).join('');
+$('#mapDots').innerHTML=PTS.map(q=>`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="3.4" fill="#fff" stroke="#053a1d" stroke-width="1.2"/>`).join('');
+$('#mapLabels').innerHTML=PTS.map(q=>{const x=q.side==='R'?RX:q.anc==='end'?q.x-8:q.x+8,y=q.side==='R'?q.ly+5:q.y+5;return`<text class="hand" data-c="${q.c.id}" style="font-size:15px" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${q.anc}"></text>`}).join('');
+PTS.forEach(q=>{document.querySelector(`#mapLabels [data-c="${q.c.id}"]`).textContent=q.c.n});
+function drawSel(){
+ const q=PTS.find(x=>x.c.id===sel.cda);if(!q)return;
+ document.querySelectorAll('#mapLabels text').forEach(t=>{const on=t.dataset.c===sel.cda;t.style.fill=on?'#ffe14d':'';t.style.fontSize=on?'18px':'15px'});
+ const tx=q.anc==='end'?q.x+8:q.x-58,ty=q.y-4;
+ $('#mapSel').innerHTML=`<use href="#pin" x="${q.x.toFixed(1)}" y="${q.y.toFixed(1)}" fill="#d7262e" stroke="#fff" stroke-width="2"/><g class="spd" stroke="#35e0cf" stroke-width="3" stroke-linecap="round"><path d="M${(tx-14).toFixed(1)} ${(ty+8).toFixed(1)}h10M${(tx-18).toFixed(1)} ${(ty+14).toFixed(1)}h12"/></g><use href="#trk" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}"/>`;
+}
+
+/* ---------- seleção ---------- */
+function fillSelectors(){
+ if(!isGest()&&AUTH.u){const p=person(AUTH.u);if(p){sel.cda=p.cda;sel.fn=p.fn;sel.who=p.id}}
+ const c=curCda();
+ $('#reg').innerHTML=REGIOES.map(r=>`<optgroup label="${esc(r.n)}">${r.regs.map(g=>`<option value="${esc(g.id)}">${esc(g.id)} · ${esc(r.n)}</option>`).join('')}</optgroup>`).join('');
+ $('#reg').value=c.reg;
+ $('#cda').innerHTML=CDAS.filter(x=>x.reg===c.reg).map(x=>`<option value="${x.id}">${esc(x.n)}</option>`).join('');
+ $('#cda').value=c.id;
+ $('#fn').innerHTML=FN.map(f=>`<option value="${f.id}">${esc(f.n)}</option>`).join('');
+ $('#fn').value=sel.fn;
+ fillWho();
+ $('#kick').textContent=`Distribuição Brasil · ${c.reg} · CDA ${c.n}`;
+ $('#fdesc').textContent=`Traffic Light ${fnOf(sel.fn).n} · ${fnOf(sel.fn).d}`;
+ drawSel();
+ if($('#rAb').options.length)fillAb();
+ const lk=!isGest();['#reg','#cda','#fn','#who'].forEach(s=>{$(s).disabled=lk});
+}
+function fillWho(){
+ const list=PEOPLE().filter(p=>p.cda===sel.cda&&p.fn===sel.fn).sort((a,b)=>a.n.localeCompare(b.n,'pt-BR'));
+ if(pplReady&&sel.who&&!list.some(p=>p.id===sel.who))sel.who='';
+ $('#who').innerHTML=`<option value="">${list.length?'Selecione':'Ninguém cadastrado'}</option>`+list.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('');
+ $('#who').value=sel.who;
+}
+$('#reg').onchange=e=>{const c=CDAS.find(x=>x.reg===e.target.value);sel.cda=c.id;sel.who='';saveSel();fillSelectors();renderAll()};
+$('#cda').onchange=e=>{sel.cda=e.target.value;sel.who='';saveSel();fillSelectors();renderAll()};
+$('#fn').onchange=e=>{sel.fn=e.target.value;sel.who='';saveSel();fillSelectors();renderAll()};
+$('#who').onchange=e=>{sel.who=e.target.value;saveSel();$('#obs').value=getLog(sel.who,date).obs||'';renderAll()};
+$('#dt').value=date;
+$('#dt').onchange=e=>{date=e.target.value||TODAY;$('#obs').value=getLog(sel.who,date).obs||'';renderAll()};
+
+/* ---------- dados ---------- */
+const key=(p,d)=>p+'_'+d;
+const getLog=(p,d)=>LOGS[key(p,d)]||{person:p,date:d,items:{},obs:'',extra:[]};
+function editLog(){const k=key(sel.who,date);if(!LOGS[k])LOGS[k]={person:sel.who,date,items:{},obs:'',extra:[]};const L=LOGS[k];L.items=L.items||{};L.extra=L.extra||[];L.cda=sel.cda;L.fn=sel.fn;return L}
+const routeOn=(p,d,t)=>ROTAS.some(r=>r.person===p&&r.date===d&&r.type===t);
+function isDone(p,d,it){const L=LOGS[key(p,d)];if(L&&L.items&&L.items[it.id]==='ok')return true;return!!(it.type&&routeOn(p,d,it.type))}
+const isNA=(p,d,it)=>{const L=LOGS[key(p,d)];return!!(L&&L.items&&L.items[it.id]==='na')&&!isDone(p,d,it)};
+const timers={},writing={};
+function save(k){clearTimeout(timers[k]);timers[k]=setTimeout(()=>{timers[k]=null;flush(k)},450)}
+async function flush(k){
+ if(writing[k]){writing[k]='again';return}
+ writing[k]=true;
+ try{
+  if(mode==='db'){const b=JSON.parse(JSON.stringify(LOGS[k]));b.updatedAt=Date.now();await db.collection('logs').doc(k).set(b);setSync('Salvo e compartilhado · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}
+  else{ls.set('ddb_logs',LOGS);setSync('Salvo só neste aparelho (sem conexão com a base)',true)}
+ }catch(e){setSync(errMsg(e),true)}
+ const again=writing[k]==='again';writing[k]=false;if(again)flush(k);
+}
+
+/* ---------- períodos ---------- */
+function grp(f,d){
+ if(f==='W'||f==='3W'){const s=monday(d);return[s,addD(s,6)]}
+ if(f==='Q'){const m=d.slice(0,8),last=new Date(+d.slice(0,4),+d.slice(5,7),0).getDate();return +d.slice(8)<=15?[m+'01',m+'15']:[m+'16',m+String(last)]}
+ const m=d.slice(0,8),last=new Date(+d.slice(0,4),+d.slice(5,7),0).getDate();return[m+'01',m+String(last).padStart(2,'0')];
+}
+function doneDays(p,it,s,e,skip){let n=0,first=null;for(let x=s;x<=e;x=addD(x,1)){if(x!==skip&&isDone(p,x,it)){n++;first=first||x}}return{n,first}}
+const WK=d=>![0,6].includes(dow(d));
+
+/* ---------- diário ---------- */
+const CK='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function renderDiary(){
+ const d=date,p=sel.who,F=fnOf(sel.fn),wk=!WK(d);
+ $('#dShift').innerHTML=`<b>${esc(F.n)}</b> · CDA ${esc(curCda().n)} · ${pd(d).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}`;
+ if(!p){
+  $('#dList').innerHTML='<p class="empty" style="margin-top:18px">Escolha uma pessoa no topo para ver o diário.</p>';
+  $('#dPct').textContent='—';$('#dTxt').textContent='Selecione regional, CDA, função e nome';$('#dBars').innerHTML='';$('#dLamp').className='lamp';
+  const dn=$('#dDonut');dn.style.setProperty('--p',0);dn.dataset.t='n';$('#obs').disabled=true;return}
+ $('#obs').disabled=false;
+ const L=getLog(p,d);
+ const row=it=>{
+  const done=isDone(p,d,it),na=isNA(p,d,it),auto=it.type&&routeOn(p,d,it.type);
+  let badge='';
+  if(it.f!=='D'){const[s,e]=grp(it.f,d),r=doneDays(p,it,s,e,d);
+   if(it.f==='3W'){const t=r.n+(done?1:0);badge=`<span class="${t>=3?'done':''}">${Math.min(t,3)}/3 nesta semana</span>`}
+   else if(r.n&&!done)badge=`<span class="done">já feito ${it.f==='W'?'nesta semana':it.f==='Q'?'nesta quinzena':'neste mês'} (${br(r.first)})</span>`}
+  if(auto)badge+=`<span class="done">checklist registrado</span>`;
+  return `<div class="row ${done?'ok':na?'na':''}">
+   <button class="ck" data-ck="${it.id}" aria-pressed="${done}" aria-label="Marcar ${esc(it.t)}" ${auto?'disabled':''}>${CK}</button>
+   <div class="tx"><b>#${it.n} · ${esc(it.t)}</b><span class="meta"><i class="chip" style="--c:var(--${it.cat})">${CATS[it.cat]}</i><span>${FREQ[it.f]}</span>${badge}</span></div>
+   <div class="acts">${it.form?`<a class="sm" style="display:inline-grid;place-items:center;text-decoration:none" href="#${it.form}">Checklist</a>`:''}<button class="sm ${na?'on':''}" data-na="${it.id}" aria-pressed="${na}" ${done?'disabled':''}>N/A</button></div></div>`};
+ let h='';
+ for(const c of CORD){const a=F.items.filter(i=>i.cat===c).sort((x,y)=>x.n-y.n);if(a.length)h+=`<h3 class="grp" style="--c:var(--${c})">${CATS[c]} <small>${a.length}</small></h3>`+a.map(row).join('')}
+ const ex=L.extra||[];
+ h+=`<h3 class="grp" style="--c:var(--g5)">Agendas extras <small>fora do Traffic Light</small></h3>`+ex.map((x,i)=>`<div class="row ${x.ok?'ok':''}">
+   <button class="ck" data-ex="${i}" aria-pressed="${!!x.ok}" aria-label="Marcar ${esc(x.t)}">${CK}</button>
+   <div class="tx"><b>${esc(x.t)}</b><span class="meta"><i class="chip" style="--c:var(--${CATS[x.cat]?x.cat:'gov'})">${CATS[x.cat]||'Governanças'}</i>${x.h?`<span>${esc(x.h)}</span>`:''}<span class="ex">extra</span></span></div>
+   <div class="acts"><button class="sm" data-exdel="${i}">Remover</button></div></div>`).join('')+
+  `<form class="exf" id="exForm" novalidate><label>Nova agenda<input class="inp" id="exT" autocomplete="off" placeholder="Ex.: Visita do gerente regional"></label><label>Combo<select class="inp" id="exC">${CORD.map(c=>`<option value="${c}">${CATS[c]}</option>`).join('')}</select></label><label>Horário<input class="inp" id="exH" type="time"></label><button class="pri" type="submit">Adicionar</button></form>`;
+ $('#dList').innerHTML=(wk?'<p class="empty" style="margin-top:14px">Fim de semana: sem agenda diária. Os checks feitos hoje contam para as atividades semanais, quinzenais e mensais.</p>':'')+h;
+ const due=F.items.filter(i=>i.f==='D'&&!isNA(p,d,i)),got=due.filter(i=>isDone(p,d,i)).length,P=wk?null:pct(got,due.length);
+ const exOk=ex.filter(x=>x.ok).length;
+ $('#dPct').textContent=P==null?'—':P+'%';
+ $('#dTxt').textContent=(wk?'Sem agenda diária no fim de semana':`${got} de ${due.length} atividades diárias concluídas`)+(ex.length?` · ${exOk} de ${ex.length} agendas extras`:'');
+ $('#dLamp').className='lamp '+tl(P);
+ const dn=$('#dDonut');dn.style.setProperty('--p',P||0);dn.dataset.t=tl(P);
+ $('#dBars').innerHTML=wk?'':CORD.map(c=>{const a=due.filter(i=>i.cat===c),g=a.filter(i=>isDone(p,d,i)).length;return a.length?bar(CATS[c],c,pct(g,a.length),`${g}/${a.length}`):''}).join('');
+ const ob=$('#obs');if(document.activeElement!==ob)ob.value=L.obs||'';
+}
+const ring=(lab,c,v,txt)=>`<div class="rg"><div class="ring" data-t="${tl(v)}" style="--p:${v||0};--c:var(--${c})"><b>${v==null?'—':v+'%'}</b></div><span>${esc(lab)}</span><small>${txt||''}</small></div>`;
+const bar=(lab,c,v,txt)=>`<div class="bar"><span>${esc(lab)}</span><span class="tr"><b style="width:${v||0}%;--c:var(--${c})"></b></span><span>${v==null?'—':v+'%'} <small style="color:var(--mut)">${txt||''}</small></span></div>`;
+$('#dList').addEventListener('click',e=>{
+ const ck=e.target.closest('[data-ck]'),na=e.target.closest('[data-na]'),ex=e.target.closest('[data-ex]'),dl=e.target.closest('[data-exdel]');
+ if(!ck&&!na&&!ex&&!dl)return;
+ if(readOnly){toast('Acesso somente leitura');return}
+ if(dl&&!dl.dataset.arm){dl.dataset.arm=1;dl.textContent='Confirmar';setTimeout(()=>{if(dl.isConnected){delete dl.dataset.arm;dl.textContent='Remover'}},4000);return}
+ const L=editLog();
+ if(ck){const id=ck.dataset.ck;L.items[id]=L.items[id]==='ok'?'':'ok'}
+ else if(na){const id=na.dataset.na;L.items[id]=L.items[id]==='na'?'':'na'}
+ else if(ex){const x=L.extra[+ex.dataset.ex];if(x)x.ok=!x.ok}
+ else L.extra.splice(+dl.dataset.exdel,1);
+ save(key(sel.who,date));renderDiary();
+});
+$('#dList').addEventListener('submit',e=>{
+ if(e.target.id!=='exForm')return;e.preventDefault();
+ if(readOnly){toast('Acesso somente leitura');return}
+ const t=$('#exT').value.trim();if(!t){toast('Escreva a agenda');$('#exT').focus();return}
+ const L=editLog();L.extra.push({t,cat:$('#exC').value,h:$('#exH').value,ok:false});
+ save(key(sel.who,date));renderDiary();toast('Agenda adicionada');const n=$('#exT');if(n)n.focus();
+});
+$('#obs').addEventListener('input',e=>{if(!sel.who)return;const L=editLog();L.obs=e.target.value;save(key(sel.who,date))});
+
+/* ---------- formulários de rota ---------- */
+const npsVal={prod:null,serv:null};
+function buildForm(t){
+ const F=FORMS[t];
+ $('#f-'+t).innerHTML=`<h2>${F.title}</h2><p class="sub" style="margin:-6px 0 0">Registrado em nome de quem está no topo, no CDA e na data selecionados. Ao salvar, a inspeção ligada a este checklist é marcada no diário automaticamente.</p>
+ <div class="fields">${F.fields.map(([k,l,ph,role])=>role==='EQ'?`<label>${l}<select id="${t}-${k}" name="${k}" data-eq></select></label>`:role?`<label>${l}<select id="${t}-${k}" name="${k}" data-role="${role}"></select></label>`:`<label>${l}<input id="${t}-${k}" name="${k}" placeholder="${esc(ph)}" autocomplete="off"></label>`).join('')}</div>
+ <p class="sub rh" style="margin:-4px 0 0"></p>
+ <div>${F.checks.map((c,i)=>`<fieldset class="q"><legend>${esc(c)}</legend><div class="seg">${[['s','Sim'],['n','Não'],['x','N/A']].map(([v,l])=>`<label><input type="radio" name="c${i}" value="${v}"><span class="${v}">${l}</span></label>`).join('')}</div></fieldset>${F.avaria===i?`<div class="av" hidden><label>Qual a avaria?<select name="avt"><option value="">Selecione</option>${AVARIAS.map(a=>`<option>${a}</option>`).join('')}</select></label><label>Detalhe da avaria<input name="avd" placeholder="Ex.: 2 garrafas 600 ml quebradas no fardo" autocomplete="off"></label></div>`:''}`).join('')}</div>
+ ${F.nps?`<div><div style="font-weight:600;font-size:14px;margin-bottom:6px">Satisfação do cliente com o atendimento (0 a 10)</div><div class="nps" data-nps>${[...Array(11).keys()].map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('')}</div></div><label>O que o cliente falou<textarea name="voz" placeholder="Elogios, reclamações, pedidos do cliente"></textarea></label>`:''}
+ <div class="two"><label>Pontos positivos<textarea name="pos" placeholder="O que a equipe fez bem"></textarea></label><label>Oportunidades<textarea name="opp" placeholder="O que precisa melhorar"></textarea></label></div>
+ <div class="fields"><label>Ação combinada<input name="acao" autocomplete="off"></label><label>Responsável<input name="resp" autocomplete="off"></label><label>Prazo<input name="prazo" type="date"></label></div>
+ <div><button class="pri" type="submit">Salvar checklist</button></div>`;
+ const f=$('#f-'+t);
+ f.addEventListener('change',e=>{if(e.target.name!=='eqb')return;const q=EQUIPES.find(x=>x.id===e.target.value);if(!q)return;const el=f.elements;el.placa.value=q.placa||'';el.mot.value=q.mot||'';el.aj1.value=(q.aj||[])[0]||'';el.aj2.value=(q.aj||[])[1]||''});
+ if(F.avaria!=null)f.addEventListener('change',e=>{if(e.target.name==='c'+F.avaria){const av=f.querySelector('.av');av.hidden=e.target.value!=='n';if(!av.hidden)av.querySelector('select').focus()}});
+ f.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;npsVal[t]=+b.dataset.n;f.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',x===b))});
+ f.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(readOnly){toast('Acesso somente leitura');return}
+  if(!sel.who){toast('Escolha a pessoa no topo');$('#who').focus();return}
+  const fd=new FormData(f),v=k=>(fd.get(k)||'').toString().trim();
+  if(!v(F.main)){toast(t==='prod'?'Informe a placa':'Informe o cliente / PDV');f.querySelector(`[name=${F.main}]`).focus();return}
+  const c={};F.checks.forEach((_,i)=>{c[i]=v('c'+i)||''});
+  const fields={};F.fields.forEach(([k,,,role])=>{fields[k]=v(k);if(role&&role!=='EQ')fields[k+'N']=rName(v(k))});
+  let avaria=null;if(F.avaria!=null&&c[F.avaria]==='n'){if(!v('avt')){toast('Informe qual foi a avaria');f.querySelector('[name=avt]').focus();return}avaria={tipo:v('avt'),det:v('avd')}}
+  const rec={type:t,person:sel.who,cda:sel.cda,fn:sel.fn,date,fields,c,pos:v('pos'),opp:v('opp'),acao:v('acao'),resp:v('resp'),prazo:v('prazo'),voz:v('voz'),nps:F.nps?npsVal[t]:null,avaria,at:Date.now()};
+  try{
+   if(mode==='db')await db.collection('rotas').add(rec);
+   else{rec.id='l'+Date.now();ROTAS.push(rec);ls.set('ddb_rotas',ROTAS)}
+   f.reset();npsVal[t]=null;f.querySelectorAll('.av').forEach(x=>x.hidden=true);f.querySelectorAll('[data-n]').forEach(x=>x.classList.remove('on'));
+   toast('Checklist salvo');renderAll();window.scrollTo({top:$('#r-'+t).offsetTop-20,behavior:'smooth'});
+  }catch(err){toast(errMsg(err))}
+ });
+}
+const rCda=r=>r.cda||(person(r.person)||{}).cda||'salvador-br';
+const score=r=>{const v=Object.values(r.c||{});const s=v.filter(x=>x==='s').length,n=v.filter(x=>x==='n').length;return pct(s,s+n)};
+function recCard(r,showDel){
+ const F=FORMS[r.type];if(!F)return'';const sc=score(r);
+ const nc=F.checks.filter((_,i)=>(r.c||{})[i]==='n');
+ const fx=r.fields||{},nm=k=>fx[k+'N']||(fx[k]&&rName(fx[k]))||'';
+ const ajs=[nm('aj1'),nm('aj2'),fx.aj].filter(Boolean).join(' e ');
+ const team=[nm('mot')&&'Motorista '+nm('mot'),ajs&&'Ajudante(s) '+ajs].filter(Boolean).join(' · ');
+ const head=r.type==='prod'?esc([fx.eqb,fx.placa].filter(Boolean).join(' · ')):`${esc(fx.cli)}${fx.cod?' ('+esc(fx.cod)+')':''}`;
+ const sub=r.type==='prod'?[team,fx.dt,fx.reg,fx.hs&&'Saída '+fx.hs]:[(fx.eqb||fx.placa)&&'Equipe '+[fx.eqb,fx.placa].filter(Boolean).join(' · '),team,fx.reg];
+ const cd=cdaOf(rCda(r));
+ return `<article class="rec"><h3>${head}<span class="pill ${tl(sc)}">${sc==null?'—':sc+'% conforme'}</span>${r.nps!=null?`<span class="pill n">Cliente ${esc(r.nps)}/10</span>`:''}</h3>
+ <p class="sub">${r.type==='prod'?'Produtividade':'Nível de serviço'} · ${esc(pName(r.person))} · CDA ${esc(cd?cd.n:'')} · ${br(r.date)}${sub.filter(Boolean).length?' · '+sub.filter(Boolean).map(esc).join(' · '):''}</p>
+ ${nc.length?`<p class="nc"><span class="k">Não conforme:</span> ${nc.map(esc).join('; ')}</p>`:''}
+ ${r.avaria?`<p class="nc"><span class="k">Avaria:</span> ${esc(r.avaria.tipo)}${r.avaria.det?' – '+esc(r.avaria.det):''}</p>`:''}
+ ${r.voz?`<p><span class="k">Cliente:</span> ${esc(r.voz)}</p>`:''}
+ ${r.pos?`<p><span class="k">Positivos:</span> ${esc(r.pos)}</p>`:''}
+ ${r.opp?`<p><span class="k">Oportunidades:</span> ${esc(r.opp)}</p>`:''}
+ ${r.acao?`<p><span class="k">Ação:</span> ${esc(r.acao)}${r.resp?' · '+esc(r.resp):''}${r.prazo?' · até '+br(r.prazo):''}</p>`:''}
+ ${showDel&&r.person===sel.who?`<p><button class="sm" data-del="${esc(r.id)}">Excluir</button></p>`:''}</article>`;
+}
+function renderLists(){
+ for(const t of ['prod','serv']){
+  const a=ROTAS.filter(r=>r.type===t&&r.date===date&&rCda(r)===sel.cda).sort((x,y)=>y.at-x.at);
+  $('#r-'+t).innerHTML=`<h2 style="font-size:24px">Registros de ${br(date)} · CDA ${esc(curCda().n)} <span class="sub">(${a.length})</span></h2>`+(a.length?a.map(r=>recCard(r,true)).join(''):'<p class="empty">Nenhum checklist registrado nesta data.</p>');
+ }
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-del]');if(!b)return;
+ if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Confirmar exclusão';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Excluir'}},4000);return}
+ const id=b.dataset.del;
+ try{if(mode==='db')await db.collection('rotas').doc(id).delete();else{ROTAS=ROTAS.filter(r=>r.id!==id);ls.set('ddb_rotas',ROTAS)}toast('Checklist excluído');renderAll()}catch(err){toast(errMsg(err))}
+});
+
+/* ---------- painel ---------- */
+function range(k){
+ const t=TODAY;let s,e;
+ if(k==='sem'){s=monday(t);e=addD(s,6)}else if(k==='sema'){s=addD(monday(t),-7);e=addD(s,6)}
+ else{const d=pd(t);if(k==='mesa')d.setMonth(d.getMonth()-1);s=ds(new Date(d.getFullYear(),d.getMonth(),1));e=ds(new Date(d.getFullYear(),d.getMonth()+1,0))}
+ if(e>t)e=t;return[s,e];
+}
+function calc(p,s0,e){
+ const s=p.since&&p.since>s0?p.since:s0,res={};
+ const wd=[];for(let x=s;x<=e;x=addD(x,1))if(WK(x))wd.push(x);
+ for(const it of fnOf(p.fn).items){let exp=0,got=0;
+  if(it.f==='D'){for(const d of wd){if(isNA(p.id,d,it))continue;exp++;if(isDone(p.id,d,it))got++}}
+  else{const G={};for(const d of wd){const[gs,ge]=grp(it.f,d);(G[gs]=G[gs]||{ge,n:0}).n++}
+   for(const gs in G){const g=G[gs],n=doneDays(p.id,it,gs<s?s:gs,g.ge<e?g.ge:e).n;
+    if(it.f==='3W'){const x=Math.min(3,g.n);exp+=x;got+=Math.min(x,n)}else{exp++;if(n)got++}}}
+  res[it.id]={exp,got,cat:it.cat}}
+ return res;
+}
+const agg=(rs,f)=>{let a=0,b=0;for(const r of rs)for(const id in r){const c=r[id];if(!f||f(c)){a+=c.got;b+=c.exp}}return[a,b]};
+$('#pRg').innerHTML='<option value="todas">Todas</option>'+REGIOES.map(r=>`<option value="${r.id}">${esc(r.n)}</option>`).join('');
+$('#pFn').innerHTML='<option value="todas">Todas</option>'+FN.map(f=>`<option value="${f.id}">${esc(f.n)}</option>`).join('');
+$('#per').onchange=renderAder;$('#pRg').onchange=renderAder;$('#pFn').onchange=renderAder;
+function renderAder(){
+ const[s,e]=range($('#per').value),rg=$('#pRg').value,fq=$('#pFn').value;
+ const ppl=PEOPLE().filter(p=>{const c=cdaOf(p.cda);return c&&(rg==='todas'||c.rg===rg)&&(fq==='todas'||p.fn===fq)&&(!p.since||p.since<=e)});
+ const scope=rg==='todas'?'Brasil':REGIOES.find(r=>r.id===rg).n;
+ $('#aTitle').textContent=`Painel de visualização · ${br(s)} a ${br(e)}`;
+ const C={};ppl.forEach(p=>C[p.id]=calc(p,s,e));
+ const of=list=>agg(list.map(p=>C[p.id]));
+ const[ga,gb]=of(ppl),G=pct(ga,gb);
+ const ids=new Set(ppl.map(p=>p.id));
+ const R=ROTAS.filter(r=>r.date>=s&&r.date<=e&&ids.has(r.person));
+ const rp=R.filter(r=>r.type==='prod'),rs=R.filter(r=>r.type==='serv');
+ const avg=a=>{const v=a.map(score).filter(x=>x!=null);return v.length?Math.round(v.reduce((x,y)=>x+y,0)/v.length):null};
+ const cdaAtivos=new Set(ppl.map(p=>p.cda)).size,cdaTot=CDAS.filter(c=>rg==='todas'||c.rg===rg).length;
+ const ativos=ppl.filter(p=>Object.values(LOGS).some(L=>L.person===p.id&&L.date>=s&&L.date<=e)).length;
+ $('#aKpi').innerHTML=`<div class="card kpi kg"><div class="donut sm" data-t="${tl(G)}" style="--p:${G||0}"><div class="big">${G==null?'—':G+'%'}</div></div><div><div class="lab">Aderência ${esc(scope)}</div><div class="sub">${ga} de ${gb} execuções previstas</div></div></div>
+ <div class="card kpi"><div class="lab">Pessoas cadastradas</div><div class="big">${ppl.length}</div><div class="sub">${ativos} preencheram no período</div></div>
+ <div class="card kpi"><div class="lab">CDAs com equipe cadastrada</div><div class="big">${cdaAtivos}<small style="font-size:.45em;color:var(--mut)"> de ${cdaTot}</small></div><div class="sub">${esc(scope)}</div></div>
+ <div class="card kpi"><div class="lab">Rotas acompanhadas</div><div class="big">${R.length}</div><div class="sub">Produtividade ${rp.length} (${avg(rp)==null?'—':avg(rp)+'%'}) · Serviço ${rs.length} (${avg(rs)==null?'—':avg(rs)+'%'})</div></div>`;
+ const regs=REGS.filter(g=>rg==='todas'||g.rg===rg);
+ const stat=list=>{const[a,b]=of(list);return{a,b,v:pct(a,b),n:list.length}};
+ const RSt={},CS={};
+ regs.forEach(g=>{RSt[g.id]=stat(ppl.filter(p=>cdaOf(p.cda).reg===g.id))});
+ CDAS.forEach(c=>{CS[c.id]=stat(ppl.filter(p=>p.cda===c.id))});
+ const lineTxt=x=>x.b?`${x.a}/${x.b}`:'sem cadastro';
+ $('#aReg').innerHTML=regs.map(g=>{const x=RSt[g.id];return`<details class="rgd"><summary><div class="bar"><span><b>${esc(g.id)}</b><small>${esc(g.rgn)} · ${x.n} pessoa(s)</small></span><span class="tr"><b style="width:${x.v||0}%;--c:var(--${TLC[tl(x.v)]})"></b></span><span>${x.v==null?'—':x.v+'%'} <small>${lineTxt(x)}</small></span></div></summary>
+  <div class="cdas">${CDAS.filter(c=>c.reg===g.id).map(c=>{const y=CS[c.id];return bar('CDA '+c.n,TLC[tl(y.v)],y.v,y.b?`${y.a}/${y.b}`:'sem cadastro')}).join('')}</div></details>`}).join('');
+ const FS={};FN.forEach(f=>{FS[f.id]=stat(ppl.filter(p=>p.fn===f.id))});
+ $('#aFn').innerHTML=FN.filter(f=>fq==='todas'||f.id===fq).map(f=>{const x=FS[f.id];return bar(f.n,TLC[tl(x.v)],x.v,x.b?`${x.a}/${x.b}`:'—')}).join('');
+ const low=(arr)=>arr.filter(x=>x.s.b>0).sort((a,b)=>a.s.v-b.s.v||b.s.b-a.s.b).slice(0,3);
+ const col=(t,arr)=>`<div><h3>${t}</h3>${arr.length?`<ol>${arr.map((x,i)=>`<li><i>${i+1}º</i><span><b>${esc(x.n)}</b><small>${esc(x.d)}</small></span><span class="pill ${tl(x.s.v)}">${x.s.v}%</span></li>`).join('')}</ol>`:'<p class="empty">Sem dados no período</p>'}</div>`;
+ $('#aLow').innerHTML=col('Regional',low(regs.map(g=>({n:g.id,d:g.rgn,s:RSt[g.id]}))))+col('CDA',low(CDAS.filter(c=>rg==='todas'||c.rg===rg).map(c=>({n:'CDA '+c.n,d:c.reg,s:CS[c.id]}))))+col('Função',low(FN.map(f=>({n:f.n,d:`${FS[f.id].n} pessoa(s)`,s:FS[f.id]}))));
+ $('#aCat').innerHTML=ppl.length?'<div class="rings">'+CORD.map(c=>{const[a,b]=agg(ppl.map(p=>C[p.id]),x=>x.cat===c);return ring(CATS[c].replace('Gestão de ',''),c,pct(a,b),`${a}/${b}`)}).join('')+'</div>':'<p class="empty">Ninguém cadastrado neste filtro.</p>';
+ const PR=ppl.map(p=>{const[a,b]=agg([C[p.id]]);return{p,a,b,v:pct(a,b)}}).filter(x=>x.b).sort((x,y)=>x.v-y.v);
+ $('#aPeople').innerHTML=PR.length?`<table><thead><tr><th>Pessoa</th><th>CDA</th><th>Função</th><th class="n">Feito</th><th class="n">%</th></tr></thead><tbody>${PR.map(x=>`<tr><td>${esc(x.p.n)}</td><td>${esc(cdaOf(x.p.cda).n)}</td><td>${esc(fnOf(x.p.fn).n)}</td><td class="n">${x.a}/${x.b}</td><td class="n"><span class="cell ${tl(x.v)}">${x.v}%</span></td></tr>`).join('')}</tbody></table><p class="leg">Ordenado da menor para a maior aderência.</p>`:'<p class="empty">Sem execuções previstas no período.</p>';
+ if(fq==='todas')$('#aItems').innerHTML='<p class="empty">Escolha uma função no filtro acima para ver a aderência por atividade.</p>';
+ else{const F=fnOf(fq),pf=ppl;$('#aItems').innerHTML=pf.length?`<table><thead><tr><th>#</th><th>Atividade</th><th>Frequência</th><th class="n">Feito</th><th class="n">%</th></tr></thead><tbody>${F.items.slice().sort((x,y)=>x.n-y.n).map(it=>{let a=0,b=0;pf.forEach(p=>{const c=C[p.id][it.id];if(c){a+=c.got;b+=c.exp}});const v=pct(a,b);return`<tr><td>${it.n}</td><td>${esc(it.t)}</td><td>${FREQ[it.f]}</td><td class="n">${a}/${b}</td><td class="n">${b?`<span class="cell ${tl(v)}">${v}%</span>`:'—'}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Ninguém cadastrado nesta função.</p>'}
+ const cnt=[];for(const t of ['prod','serv'])FORMS[t].checks.forEach((c,i)=>{const n=R.filter(r=>r.type===t&&(r.c||{})[i]==='n').length,tot=R.filter(r=>r.type===t&&['s','n'].includes((r.c||{})[i])).length;if(n)cnt.push({c,t,n,tot})});
+ cnt.sort((a,b)=>b.n-a.n);
+ $('#aOpp').innerHTML=cnt.length?'<div class="bars">'+cnt.slice(0,7).map(o=>`<div class="bar"><span title="${esc(o.c)}">${esc(o.c)}</span><span class="tr"><b style="width:${pct(o.n,o.tot)}%;--c:var(--red)"></b></span><span>${o.n}× <small style="color:var(--mut)">${o.t==='prod'?'prod.':'serv.'}</small></span></div>`).join('')+'</div><p class="leg">Quantas vezes o item foi marcado “Não” nas rotas do período.</p>':'<p class="empty">Nenhuma não conformidade registrada nas rotas do período.</p>';
+ const last=R.slice().sort((a,b)=>b.at-a.at).slice(0,8);
+ $('#aRecs').innerHTML=last.length?last.map(r=>recCard(r,false)).join(''):'<p class="empty">Nenhum checklist de rota no período.</p>';
+}
+
+/* ---------- reconhecimento ---------- */
+const rosterCda=p=>p.cda||'salvador-br';
+function fillRoster(){
+ const mine=ROSTER.filter(p=>rosterCda(p)===sel.cda);
+ document.querySelectorAll('select[data-role]').forEach(s=>{
+  const cur=s.value,list=mine.filter(p=>p.f===s.dataset.role).sort((a,b)=>a.n.localeCompare(b.n,'pt-BR'));
+  s.innerHTML=`<option value="">${list.length?'Selecione':'Cadastre na aba Reconhecimento'}</option>`+list.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('');
+  s.value=list.some(p=>p.id===cur)?cur:'';
+ });
+ const EQ=sel.cda==='salvador-br'?EQUIPES:[];
+ document.querySelectorAll('select[data-eq]').forEach(s=>{const cur=s.value;s.innerHTML=`<option value="">${EQ.length?'Selecione (preenche placa e equipe)':'Sem equipes base neste CDA'}</option>`+['Amarelo','Verde','Azul',''].map(g=>{const a=EQ.filter(q=>(q.grupo||'')===g);return a.length?`<optgroup label="${g||'Outras'}">${a.map(q=>`<option value="${esc(q.id)}">${esc(q.id)} · ${esc(q.placa||'')} · ${esc(rName(q.mot)||'')}</option>`).join('')}</optgroup>`:''}).join('');s.value=EQ.some(q=>q.id===cur)?cur:''});
+ document.querySelectorAll('.rh').forEach(x=>x.textContent=mine.length?'':`Nenhum motorista ou ajudante cadastrado no CDA ${curCda().n}: adicione na aba Reconhecimento.`);
+ $('#eqSum').textContent=`Ver colaboradores cadastrados no CDA ${curCda().n} (${mine.filter(p=>p.f==='Motorista').length} motoristas, ${mine.filter(p=>p.f==='Ajudante').length} ajudantes)`;
+ $('#eqList').innerHTML=mine.length?mine.slice().sort((a,b)=>a.f.localeCompare(b.f)||a.n.localeCompare(b.n,'pt-BR')).map(p=>`<span>${esc(p.n)} <small>${esc(p.f)}</small><button type="button" data-rm="${esc(p.id)}" aria-label="Remover ${esc(p.n)}">×</button></span>`).join(''):'<p class="empty" style="width:100%">Nenhum colaborador cadastrado neste CDA.</p>';
+}
+let rosterWriting=false;
+async function saveRoster(){
+ if(rosterWriting){rosterWriting='again';return}rosterWriting=true;
+ try{if(mode==='db')await db.doc('config/equipe').set({pessoas:ROSTER,updatedAt:Date.now()});else ls.set('ddb_equipe',ROSTER)}catch(e){toast(errMsg(e))}
+ const again=rosterWriting==='again';rosterWriting=false;if(again)saveRoster();
+}
+$('#eqForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(readOnly){toast('Acesso somente leitura');return}
+ const n=$('#eqN').value.trim(),fn=$('#eqF').value;if(!n){$('#eqN').focus();return}
+ if(ROSTER.some(p=>rosterCda(p)===sel.cda&&p.n.toLowerCase()===n.toLowerCase()&&p.f===fn)){toast('Já cadastrado');return}
+ ROSTER=[...ROSTER,{id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,f:fn,cda:sel.cda}];
+ $('#eqN').value='';$('#eqN').focus();fillRoster();await saveRoster();toast(n+' adicionado');
+});
+$('#eqList').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-rm]');if(!b)return;
+ if(!b.dataset.arm){b.dataset.arm=1;b.textContent='remover?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='×'}},4000);return}
+ ROSTER=ROSTER.filter(p=>p.id!==b.dataset.rm);fillRoster();await saveRoster();
+});
+const medal=i=>`<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${['#f0b400','#c9d1d4','#d08a4a'][i]||'#ffffff33'}"/><path d="M12 5.5l1.9 4.3 4.6.4-3.5 3 1.1 4.6L12 15.4l-4.1 2.4 1.1-4.6-3.5-3 4.6-.4z" fill="#d7262e"/></svg>`;
+function fillAb(){const s=$('#rAb'),cur=s.value||'br';s.innerHTML='<option value="br">Brasil</option>'+REGIOES.map(r=>`<option value="${r.id}">${esc(r.n)}</option>`).join('')+`<option value="cda">CDA ${esc(curCda().n)}</option>`;s.value=cur}
+fillAb();
+$('#rPer').onchange=()=>renderRec();$('#rAb').onchange=()=>renderRec();
+function teamStats(R){
+ const st={},avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+ for(const r of R){const fx=r.fields||{},sc=score(r);
+  for(const k of ['mot','aj1','aj2']){const id=fx[k];if(!id)continue;
+   const o=st[id]=st[id]||{id,n:fx[k+'N']||rName(id)||'—',f:k==='mot'?'Motorista':'Ajudante',cda:rCda(r),rotas:0,sc:[],nps:[],full:0,pos:[],avarias:0};
+   o.rotas++;if(sc!=null){o.sc.push(sc);if(sc===100)o.full++}if(r.nps!=null)o.nps.push(r.nps);if(r.pos)o.pos.push({t:r.pos,d:r.date});if(r.avaria)o.avarias++}}
+ return Object.values(st).map(o=>({...o,m:avg(o.sc),np:avg(o.nps)})).sort((a,b)=>(b.m??-1)-(a.m??-1)||(b.np??-1)-(a.np??-1)||b.rotas-a.rotas);
+}
+function heroCards(L,t){
+ const elig=L.filter(o=>o.rotas>=2&&o.m!=null);
+ return elig.length?elig.slice(0,8).map((o,i)=>{const c=cdaOf(o.cda);return`<article class="hc ${i===0?'top':''}"><div class="pos">${medal(i)}${i+1}º lugar</div><h3>${esc(o.n)}</h3><div class="sub">${o.f} · CDA ${esc(c?c.n:'')}</div>
+  <div class="st"><div><b>${Math.round(o.m)}%</b><span>conformidade</span></div><div><b>${o.rotas}</b><span>rotas</span></div><div><b>${t==='serv'?(o.np==null?'—':o.np.toFixed(1).replace('.',',')):o.full}</b><span>${t==='serv'?'nota cliente':'rotas 100%'}</span></div></div>
+  ${o.pos.length?`<q>${esc(o.pos[o.pos.length-1].t.slice(0,140))}</q>`:''}</article>`}).join(''):`<p class="empty" style="grid-column:1/-1">Ainda não há colaboradores com 2 rotas ou mais de ${t==='serv'?'atendimento':'produtividade'} neste período.</p>`;
+}
+function renderRec(){
+ if(!$('#rAb').options.length)fillAb();
+ const[s,e]=range($('#rPer').value),ab=$('#rAb').value||'br';
+ const inAb=id=>{const c=cdaOf(id);return!!c&&(ab==='br'||(ab==='cda'?c.id===sel.cda:c.rg===ab))};
+ const abN=ab==='br'?'Brasil':ab==='cda'?'CDA '+curCda().n:REGIOES.find(r=>r.id===ab).n;
+ $('#rTitle').textContent=`Reconhecimento · ${abN} · ${br(s)} a ${br(e)}`;
+ const ppl=PEOPLE().filter(p=>inAb(p.cda)&&(!p.since||p.since<=e));
+ const C={};ppl.forEach(p=>C[p.id]=calc(p,s,e));
+ const st=list=>{const[a,b]=agg(list.map(p=>C[p.id]));return{a,b,v:pct(a,b),n:list.length}};
+ const podium=(arr,min)=>{const L=arr.filter(x=>x.s.b>=(min||1)).sort((x,y)=>y.s.v-x.s.v||y.s.b-x.s.b);return L.length?L.slice(0,5).map((x,i)=>`<li>${i<3?medal(i):`<b style="text-align:center">${i+1}º</b>`}<span><b>${esc(x.n)}</b><small>${esc(x.d)} · ${x.s.a}/${x.s.b}</small></span><span class="pill ${tl(x.s.v)}">${x.s.v}%</span></li>`).join(''):'<li style="grid-template-columns:1fr;background:none;color:var(--mut);border-style:dashed">Sem dados no período</li>'};
+ $('#rbCda').innerHTML=podium(CDAS.filter(c=>inAb(c.id)).map(c=>{const x=st(ppl.filter(p=>p.cda===c.id));return{n:'CDA '+c.n,d:`${c.reg} · ${x.n} pessoa(s)`,s:x}}));
+ $('#rbFn').innerHTML=podium(FN.map(f=>{const x=st(ppl.filter(p=>p.fn===f.id));return{n:f.n,d:`${x.n} pessoa(s)`,s:x}}));
+ $('#rbPes').innerHTML=podium(ppl.map(p=>({n:p.n,d:`${fnOf(p.fn).n} · CDA ${cdaOf(p.cda).n}`,s:st([p])})),5);
+ const R=ROTAS.filter(r=>r.date>=s&&r.date<=e&&inAb(rCda(r)));
+ const LP=teamStats(R.filter(r=>r.type==='prod')),LS=teamStats(R.filter(r=>r.type==='serv'));
+ $('#rTopP').innerHTML=heroCards(LP,'prod');$('#rTopS').innerHTML=heroCards(LS,'serv');
+ const all={};LP.forEach(o=>{all[o.id]={n:o.n,f:o.f,cda:o.cda,p:o,s:null}});LS.forEach(o=>{(all[o.id]=all[o.id]||{n:o.n,f:o.f,cda:o.cda,p:null}).s=o});
+ const T=Object.values(all).map(x=>{const v=[x.p&&x.p.m,x.s&&x.s.m].filter(y=>y!=null);return{...x,g:v.length?v.reduce((a,b)=>a+b,0)/v.length:null}}).sort((a,b)=>(b.g??-1)-(a.g??-1));
+ const cf=o=>o&&o.m!=null?`<span class="cell ${tl(Math.round(o.m))}">${Math.round(o.m)}%</span>`:'—';
+ $('#rRank').innerHTML=T.length?`<table><thead><tr><th>Colaborador</th><th>CDA</th><th class="n">Rotas prod.</th><th class="n">Conf. prod.</th><th class="n">Rotas atend.</th><th class="n">Conf. atend.</th><th class="n">Nota cliente</th><th class="n">Avarias</th></tr></thead><tbody>${T.map(x=>`<tr><td>${esc(x.n)} <small style="color:var(--mut)">${x.f}</small></td><td>${esc((cdaOf(x.cda)||{}).n||'')}</td><td class="n">${x.p?x.p.rotas:0}</td><td class="n">${cf(x.p)}</td><td class="n">${x.s?x.s.rotas:0}</td><td class="n">${cf(x.s)}</td><td class="n">${x.s&&x.s.np!=null?x.s.np.toFixed(1).replace('.',','):'—'}</td><td class="n">${x.s?x.s.avarias:0}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Nenhuma rota com motorista ou ajudante selecionado no período.</p>';
+ const P=R.filter(r=>r.pos).sort((a,b)=>b.at-a.at).slice(0,10);
+ $('#rPos').innerHTML=P.length?P.map(r=>{const fx=r.fields||{},names=['mot','aj1','aj2'].map(k=>fx[k+'N']||rName(fx[k])).filter(Boolean).join(', ');return`<div class="rec" style="margin-bottom:8px"><p style="margin:0"><span class="k">${esc(names||fx.placa||'Equipe')}</span> <span class="sub">· ${br(r.date)} · ${r.type==='prod'?'produtividade':'atendimento'} · CDA ${esc((cdaOf(rCda(r))||{}).n||'')}</span></p><p>${esc(r.pos)}</p></div>`}).join(''):'<p class="empty">Nenhum ponto positivo registrado no período.</p>';
+}
+
+function renderAll(){renderDiary();renderLists();renderAder();renderRec();renderPc()}
+
+/* ---------- navegação ---------- */
+const VIEWS=['diario','produtividade','servico','aderencia','reconhecimento'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'diario';
+ const lk=['aderencia','reconhecimento'].includes(v)&&!isGest();
+ VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v&&!lk));$('#v-lock').classList.toggle('on',lk);
+ document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(v==='aderencia')renderAder();if(v==='reconhecimento')renderRec()}
+window.addEventListener('hashchange',route);
+
+/* ---------- acesso ---------- */
+const h53=(str,seed=7)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(16)};
+const hc=t=>h53('ddb|'+String(t).trim().toUpperCase());
+const DEF={team:'19d287f11bc825',gest:'8a5ee5c884f19'};
+let ACC=Object.assign({},DEF,ls.get('ddb_acc',{}));
+let AUTH=ls.get('ddb_auth',{t:'',g:''});
+const isTeam=()=>AUTH.t===ACC.team&&!!AUTH.u,isGest=()=>isTeam()&&AUTH.g===ACC.gest;
+function checkGate(){const ok=isTeam();$('#gate').hidden=ok;document.body.classList.toggle('locked',!ok);route()}
+$('#gForm').addEventListener('submit',e=>{
+ e.preventDefault();const err=m=>{$('#gErr').textContent=m};
+ const lg=$('#gLogin').value.trim().toLowerCase();
+ if(!lg){err('Digite seu login.');$('#gLogin').focus();return}
+ const p=PEOPLE().find(x=>loginOf(x)===lg);
+ if(!p){err(pplReady?'Login não encontrado. Confira com a gestão.':'Carregando o cadastro, tente de novo em instantes.');$('#gLogin').focus();return}
+ if(hc($('#gCode').value)!==ACC.team){err('Senha incorreta.');$('#gCode').focus();return}
+ const g=$('#gGest').value.trim();if(g&&hc(g)!==ACC.gest){err('Código de gestão incorreto.');$('#gGest').focus();return}
+ AUTH={t:ACC.team,g:g?ACC.gest:'',u:p.id};ls.set('ddb_auth',AUTH);
+ sel.cda=p.cda;sel.fn=p.fn;sel.who=p.id;saveSel();err('');$('#gCode').value='';$('#gGest').value='';$('#gLogin').value='';
+ fillSelectors();renderAll();checkGate();$('#obs').value=getLog(sel.who,date).obs||'';
+});
+$('#out').onclick=()=>{AUTH={t:'',g:''};ls.set('ddb_auth',AUTH);$('#gLogin').value='';checkGate();window.scrollTo(0,0)};
+$('#lkOk').onclick=()=>{if(hc($('#lkCode').value)!==ACC.gest){$('#lkErr').textContent='Código de gestão incorreto.';return}AUTH.g=ACC.gest;ls.set('ddb_auth',AUTH);$('#lkCode').value='';$('#lkErr').textContent='';fillSelectors();route();renderAll()};
+$('#lkCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lkOk').click()});
+function setAcc(b){const was={t:isTeam(),g:isGest()};ACC={team:(b&&b.team)||DEF.team,gest:(b&&b.gest)||DEF.gest};ls.set('ddb_acc',ACC);if(was.t!==isTeam()||was.g!==isGest()){fillSelectors();checkGate()}}
+$('#accForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!isGest())return;const t=$('#accT').value.trim(),g=$('#accG').value.trim();
+ if(!t&&!g){toast('Digite pelo menos uma senha nova');return}if((t&&t.length<4)||(g&&g.length<4)){toast('Use pelo menos 4 caracteres');return}
+ const nb={team:t?hc(t):ACC.team,gest:g?hc(g):ACC.gest};
+ try{if(mode==='db')await db.doc('config/acesso').set(nb);AUTH=Object.assign({},AUTH,{t:nb.team,g:nb.gest});ls.set('ddb_auth',AUTH);setAcc(nb);$('#accT').value='';$('#accG').value='';toast('Senhas atualizadas')}catch(x){toast(errMsg(x))}
+});
+
+/* ---------- cadastro de pessoas (gestão) ---------- */
+$('#pcC').innerHTML=REGIOES.map(r=>`<optgroup label="${esc(r.n)}">${CDAS.filter(c=>c.rg===r.id).map(c=>`<option value="${c.id}">${esc(c.reg)} · ${esc(c.n)}</option>`).join('')}</optgroup>`).join('');$('#pcC').value='salvador-br';
+$('#pcF').innerHTML=FN.map(f=>`<option value="${f.id}">${esc(f.n)}</option>`).join('');
+$('#pcN').addEventListener('input',e=>{const l=$('#pcL');if(!l.dataset.ed)l.value=mkLogin(e.target.value.trim())});
+$('#pcL').addEventListener('input',e=>{if(e.target.value)e.target.dataset.ed='1';else delete e.target.dataset.ed});
+function renderPc(){
+ const L=PEOPLE().sort((a,b)=>(cdaOf(a.cda)||{n:''}).n.localeCompare((cdaOf(b.cda)||{n:''}).n,'pt-BR')||a.n.localeCompare(b.n,'pt-BR'));
+ $('#pcList').innerHTML=L.length?`<table><thead><tr><th>Nome</th><th>Login</th><th>CDA</th><th>Função</th><th></th></tr></thead><tbody>${L.map(p=>`<tr><td>${esc(p.n)}</td><td><b>${esc(loginOf(p))}</b></td><td>${esc((cdaOf(p.cda)||{}).n||'')}</td><td>${esc(fnOf(p.fn).n)}</td><td class="n">${p.id===AUTH.u?'':`<button class="sm" type="button" data-pcrm="${esc(p.id)}">Remover</button>`}</td></tr>`).join('')}</tbody></table><p class="leg">${L.length} pessoa(s) cadastrada(s).</p>`:'<p class="empty">Ninguém cadastrado.</p>';
+}
+$('#pcForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!isGest())return;if(readOnly){toast('Acesso somente leitura');return}
+ const n=$('#pcN').value.trim().replace(/\s+/g,' '),lg=($('#pcL').value.trim()||mkLogin(n)).toLowerCase().replace(/\s+/g,'');
+ if(n.length<3){toast('Digite o nome completo');$('#pcN').focus();return}
+ if(!/^[a-z0-9._-]{3,}$/.test(lg)){toast('Login: use letras, números e ponto, sem acento');$('#pcL').focus();return}
+ if(PEOPLE().some(p=>loginOf(p)===lg)){toast('Esse login já existe: escolha outro');$('#pcL').focus();return}
+ const p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,login:lg,fn:$('#pcF').value,cda:$('#pcC').value,since:TODAY,at:Date.now()};
+ try{if(mode==='db')await db.collection('pessoas').doc(p.id).set(p);PESSOAS=PESSOAS.filter(x=>x.id!==p.id).concat(p);if(mode!=='db')ls.set('ddb_pessoas',PESSOAS);
+  $('#pcN').value='';$('#pcL').value='';delete $('#pcL').dataset.ed;fillSelectors();renderAll();toast(`Cadastrado: ${n} · login ${lg}`);$('#pcN').focus()}catch(x){toast(errMsg(x))}
+});
+$('#pcList').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-pcrm]');if(!b)return;
+ if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Remover'}},4000);return}
+ const p=person(b.dataset.pcrm);if(!p)return;const o=Object.assign({},p,{off:true,at:Date.now()});
+ try{if(mode==='db')await db.collection('pessoas').doc(p.id).set(o);PESSOAS=PESSOAS.filter(x=>x.id!==p.id).concat(o);if(mode!=='db')ls.set('ddb_pessoas',PESSOAS);fillSelectors();renderAll();toast('Removido: '+p.n)}catch(x){toast(errMsg(x))}
+});
+
+buildForm('prod');buildForm('serv');fillSelectors();fillRoster();checkGate();renderAll();
+
+/* ---------- base compartilhada (Firebase) ---------- */
+(async()=>{
+ let confirmed=false;const timer=setTimeout(()=>{if(!confirmed)setSync('A base compartilhada ainda não respondeu; confira a internet.',true)},12000);
+ const goLocal=msg=>{clearTimeout(timer);mode='local';LOGS=ls.get('ddb_logs',{});ROTAS=ls.get('ddb_rotas',[]);ROSTER=ls.get('ddb_equipe',[]);PESSOAS=ls.get('ddb_pessoas',[]);pplReady=true;fillSelectors();fillRoster();setSync(msg,true);renderAll()};
+ if(!window.firebase){goLocal('Não foi possível carregar a base (internet ou bloqueio da rede). Os registros ficam só neste aparelho.');return}
+ try{firebase.initializeApp(FBCFG);await firebase.auth().signInAnonymously();db=firebase.firestore()}
+ catch(e){console.error(e);goLocal('Não foi possível conectar à base ('+(e&&e.code||'erro')+'). Os registros ficam só neste aparelho.');return}
+ mode='db';
+ const ok=()=>{clearTimeout(timer);confirmed=true;setSync('Sincronizado com a equipe')};
+ const fail=w=>err=>{clearTimeout(timer);setSync('Não foi possível carregar '+w+' ('+(err&&err.code)+').',true)};
+ const docs=s=>s.docs.map(x=>Object.assign({id:x.id},JSON.parse(JSON.stringify(x.data()))));
+ db.collection('logs').onSnapshot(s=>{
+  for(const x of s.docs){if(!timers[x.id]&&!writing[x.id])LOGS[x.id]=JSON.parse(JSON.stringify(x.data()))}
+  if(!s.metadata.fromCache)ok();
+  renderAll();
+ },fail('o diário'));
+ db.collection('pessoas').onSnapshot(s=>{PESSOAS=docs(s);pplReady=true;fillSelectors();renderAll()},fail('o cadastro'));
+ db.doc('config/acesso').onSnapshot(x=>setAcc(x.exists?x.data():null),()=>{});
+ db.doc('config/equipes').onSnapshot(x=>{const b=x.exists?x.data():null;EQUIPES=b&&Array.isArray(b.lista)?JSON.parse(JSON.stringify(b.lista)):[];fillRoster()},()=>{});
+ db.doc('config/equipe').onSnapshot(x=>{if(rosterWriting)return;const b=x.exists?x.data():null;ROSTER=b&&Array.isArray(b.pessoas)?JSON.parse(JSON.stringify(b.pessoas)):[];fillRoster();renderRec()},fail('a equipe'));
+ db.collection('rotas').onSnapshot(s=>{ROTAS=docs(s);renderAll()},fail('as rotas'));
+})();
+}
+</script>
+</body></html>
